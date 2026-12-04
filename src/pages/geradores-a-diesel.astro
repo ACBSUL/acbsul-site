@@ -24,9 +24,12 @@ const geradores = (await carregarProdutos()).filter(
   (p) => p.categoria === CAT && p.publicado !== false,
 );
 
-// 4 modelos que cobrem a faixa do anúncio (pequeno → alta potência)
+// 6 modelos que cobrem a faixa do anúncio (pequeno → alta potência). As buscas
+// que mais chegam são de 40–70 kVA, por isso três modelos nessa faixa.
 const DESTAQUES: { slug: string; uso: string }[] = [
   { slug: 'qas-40', uso: 'Obras, comércios e eventos' },
+  { slug: 'qas-55', uso: 'Comércios, obras e pequenas indústrias' },
+  { slug: 'qas-85', uso: 'Indústrias, condomínios e eventos' },
   { slug: 'qas-130', uso: 'Indústrias e prédios comerciais' },
   { slug: 'qas-360', uso: 'Backup de grandes indústrias' },
   { slug: 'qac-1100', uso: 'Alta potência em contêiner' },
@@ -38,6 +41,11 @@ const destaques = DESTAQUES.map((d) => {
 
 const waGeral = 'Olá! Vim pelo anúncio e quero um orçamento de gerador a diesel.';
 const waModelo = (nome: string) => `Olá! Quero um orçamento do ${nome}.`;
+// atalhos de potência no topo: cada um já abre o WhatsApp com a faixa escolhida
+const FAIXAS = ['Até 60 kVA', '60 a 200 kVA', 'Acima de 200 kVA'];
+const waFaixa = (f: string) => `Olá! Quero um orçamento de gerador a diesel de ${f.toLowerCase()}.`;
+const fotoHero = geradores.find((g) => g.slug === 'qas-130') || geradores[0];
+const imgHero = fotoHero ? imagemPrincipal(fotoHero) : null;
 
 const title = 'Geradores a Diesel 40 a 1100 kVA no RS | ACB Sul';
 const description =
@@ -71,17 +79,30 @@ const SVG_WA =
     <!-- ============ TOPO: resposta direta à busca + WhatsApp ============ -->
     <section class="page-hero lp-hero">
       <div class="container">
-        <span class="eyebrow">Distribuidor Atlas Copco no RS</span>
-        <h1>Geradores a diesel de <span class="hl">40 a 1100 kVA</span></h1>
+        <div class="lp-hero-top">
+          <div>
+            <span class="eyebrow">Distribuidor Atlas Copco no RS</span>
+            <h1>Geradores a diesel de <span class="hl">40 a 1100 kVA</span></h1>
+          </div>
+          {imgHero && (
+            <img class="lp-hero-img" src={imgHero.src} alt={altImagem(fotoHero!, imgHero)} width="480" height="360" fetchpriority="high" decoding="async" />
+          )}
+        </div>
         <p class="lead">
           Geradores Atlas Copco com cabine silenciada para obra, indústria e backup. Venda ou
           locação, com assistência técnica própria em Porto Alegre.
         </p>
+        <p class="lp-faixa-tit">Qual potência você precisa?</p>
+        <div class="lp-faixas">
+          {FAIXAS.map((f) => (
+            <a class="lp-faixa" data-wa-msg={waFaixa(f)} data-wa-num={waNum}>{f}</a>
+          ))}
+        </div>
         <div class="lp-ctas">
           <a class="btn btn-wa btn-lg" data-wa-msg={waGeral} data-wa-num={waNum}
             ><Fragment set:html={SVG_WA} />Pedir orçamento no WhatsApp</a
           >
-          <a class="btn btn-ghost-dark btn-lg" href="#orcamento">Prefiro preencher um formulário</a>
+          <a class="lp-form-link" href="#orcamento">Prefiro preencher um formulário</a>
         </div>
         <ul class="lp-trust">
           <li>Venda e locação</li>
@@ -95,19 +116,20 @@ const SVG_WA =
     <section class="section lp-modelos">
       <div class="container">
         <div class="sec-head">
-          <h2>Qual potência você precisa?</h2>
+          <h2>Modelos mais procurados</h2>
           <p class="lead">Alguns modelos da linha. Não sabe a potência? Chame no WhatsApp que calculamos com você.</p>
         </div>
-        <div class="grid cols-4">
+        <div class="grid cols-3">
           {
             destaques.map(({ p, uso }, i) => {
               const img = imagemPrincipal(p);
+              const ficha = temPaginaPropria(p) ? urlProduto(p) : null;
+              const foto = img && <img src={img.src} alt={altImagem(p, img)} loading={i < 2 ? 'eager' : 'lazy'} decoding="async" />;
               return (
                 <article class="prod-card lp-card">
-                  {img && (
-                    <div class="pmedia">
-                      <img src={img.src} alt={altImagem(p, img)} loading={i < 2 ? 'eager' : 'lazy'} decoding="async" />
-                    </div>
+                  {img && (ficha
+                    ? <a class="pmedia" href={ficha} aria-label={`Ver ficha técnica do ${p.nome}`}>{foto}</a>
+                    : <div class="pmedia">{foto}</div>
                   )}
                   <div class="pbody">
                     <span class="code">{p.specsChips[0]}</span>
@@ -116,9 +138,7 @@ const SVG_WA =
                     <a class="btn btn-wa lp-card-wa" data-wa-msg={waModelo(p.nome)} data-wa-num={waNum}
                       ><Fragment set:html={SVG_WA} />Orçamento</a
                     >
-                    {temPaginaPropria(p) && (
-                      <a class="lp-detalhe" href={urlProduto(p)}>Ver ficha técnica</a>
-                    )}
+                    {ficha && <a class="lp-detalhe" href={ficha}>Ver ficha técnica</a>}
                   </div>
                 </article>
               );
@@ -212,7 +232,15 @@ const SVG_WA =
 
 <style>
   .lp-hero { padding-bottom: clamp(36px, 6vw, 64px); }
-  .lp-ctas { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 26px; }
+  .lp-hero-top { display: grid; grid-template-columns: 1fr auto; gap: 20px; align-items: center; }
+  .lp-hero-img { width: clamp(130px, 24vw, 280px); height: auto; border-radius: 14px; background: #fff; padding: 6px; object-fit: contain; }
+  .lp-faixa-tit { margin: 22px 0 10px; color: #fff; font-weight: 700; font-size: 15px; }
+  .lp-faixas { display: flex; gap: 8px; flex-wrap: wrap; }
+  .lp-faixa { cursor: pointer; padding: 10px 16px; border-radius: 999px; border: 1.5px solid #25D366; color: #fff; font-weight: 600; font-size: 14.5px; text-decoration: none; background: rgba(37, 211, 102, .1); transition: background .2s; }
+  .lp-faixa:hover { background: #25D366; color: #06301A; }
+  .lp-form-link { align-self: center; color: #bcc8d6; font-size: 14.5px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+  .lp-card a.pmedia { display: block; }
+  .lp-ctas { display: flex; gap: 12px 20px; flex-wrap: wrap; margin-top: 18px; }
   .lp-ctas .btn-wa :global(svg) { width: 22px; height: 22px; }
   .lp-trust { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 22px 0 0; padding: 0; list-style: none; color: #bcc8d6; font-size: 14.5px; }
   .lp-trust li::before { content: '✓'; color: #3ad07a; font-weight: 700; margin-right: 7px; }
@@ -226,6 +254,11 @@ const SVG_WA =
   .lp-todos a { font-weight: 700; color: var(--accent); }
   @media (max-width: 600px) {
     .lp-ctas .btn { width: 100%; justify-content: center; white-space: normal; }
+    .lp-form-link { width: 100%; text-align: center; }
+    .lp-hero-top { gap: 12px; }
+    .lp-hero-top h1 { font-size: 27px; }
+    .lp-faixas { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+    .lp-faixa { padding: 10px 4px; font-size: 13px; text-align: center; }
     .lp-modelos .grid { grid-template-columns: 1fr 1fr; gap: 10px; }
     .lp-card :global(.pmedia img) { padding: 8px; }
     .lp-card .pbody { padding: 12px 10px 14px; }

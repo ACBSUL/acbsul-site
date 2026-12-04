@@ -118,7 +118,39 @@
     travar(true);
     fala('Olá! Sou o atendimento da ACB Sul e vou iniciar o seu atendimento por aqui!', 600)
       .then(function () { return fala('Para começar, qual é o seu WhatsApp com DDD?', 800); })
-      .then(function () { input.type = 'tel'; travar(false, 'Ex.: (51) 99999-9999'); });
+      .then(function () { input.type = 'tel'; travar(false, 'Ex.: (51) 99999-9999'); mostrarDireto(); });
+  }
+
+  /* saída sem cadastro: quem não quer dar o telefone ao robô vai direto ao
+     WhatsApp com a mensagem do botão (conta como Contato, sem lead no painel).
+     Some assim que a pessoa informa o telefone. */
+  var boxDireto = null;
+  function mostrarDireto() {
+    if (etapa !== 'whatsapp' || boxDireto) return;
+    boxDireto = el('div', 'wz-opts');
+    var b = el('button', 'wz-opt wz-opt--direto'); b.type = 'button';
+    b.textContent = 'Prefiro abrir o WhatsApp direto';
+    b.addEventListener('click', irDireto);
+    boxDireto.appendChild(b);
+    corpo.appendChild(boxDireto); rolar();
+  }
+  function tirarDireto() { if (boxDireto) { boxDireto.remove(); boxDireto = null; } }
+  function irDireto() {
+    if (etapa !== 'whatsapp') return;
+    etapa = 'fim';
+    var texto = ctx.msg && !GENERICA.test(ctx.msg) ? ctx.msg : 'Olá! Vim pelo site e gostaria de atendimento.';
+    var numero = digitos(ctx.num) || digitos((window.ACB_BIZ && window.ACB_BIZ.waNumber) || '') || '555133773626';
+    var url = 'https://wa.me/' + numero + '?text=' + encodeURIComponent(texto);
+    window.open(url, '_blank', 'noopener'); /* direto no clique: o celular não bloqueia */
+    try { if (window.acbTrack && window.acbTrack.contato) window.acbTrack.contato(ctx.posicao + '-direto'); } catch (e) { }
+    tirarDireto();
+    bolha('Prefiro abrir o WhatsApp direto', 'user');
+    bolha('Claro! Abrindo o WhatsApp. 👍', 'bot');
+    var a = el('a', 'wz-opt wz-opt--link');
+    a.href = url; a.target = '_blank'; a.rel = 'noopener';
+    a.textContent = 'Não abriu? Toque aqui para abrir o WhatsApp';
+    corpo.appendChild(a); rolar();
+    travar(true, 'Atendimento encaminhado');
   }
 
   function responder(e) {
@@ -129,7 +161,7 @@
     if (etapa === 'whatsapp') {
       bolha(txt, 'user'); input.value = '';
       if (!telOk(txt)) { fala('Esse número não parece válido. Envie com DDD, ex.: (51) 99999-9999.', 500); return; }
-      whats = txt; etapa = 'nome'; travar(true, 'Aguarde...');
+      whats = txt; etapa = 'nome'; tirarDireto(); travar(true, 'Aguarde...');
       salvarLead(null); /* grava o telefone já, antes de pedir o resto */
       vigiar();
       fala('Anotado! E qual é o seu nome?', 800)

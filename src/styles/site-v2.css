@@ -980,6 +980,7 @@ p{margin:0;text-wrap:pretty;}
 .wz-opt:hover{background:#25D366;color:#06301A;transform:translateX(2px);}
 .wz-opt[disabled]{opacity:.5;cursor:default;transform:none;}
 .wz-opt--link{display:block;text-align:center;text-decoration:none;font-weight:600;}
+.wz-opt--direto{text-align:center;font-weight:600;color:#0b7a3b;background:#eafaf0;border-color:#bfe9cf;}
 .wz-foot{border-top:1px solid rgba(0,0,0,.08);background:#fff;padding:12px 14px 10px;}
 .wz-form{display:flex;align-items:center;gap:8px;margin:0;}
 .wz-input{flex:1;min-width:0;padding:11px 14px;font-size:16px;color:#111;background:#F3F4F6;border:1px solid rgba(0,0,0,.12);border-radius:999px;outline:none;}
