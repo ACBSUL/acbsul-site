@@ -67,7 +67,7 @@ if (Astro.request.method === 'POST') {
       }
 
       if (!erro) {
-        const gatilho = ['imediato', 'atraso', 'rolagem'].includes(texto('gatilho'))
+        const gatilho = ['imediato', 'atraso', 'rolagem', 'rolagem-saida'].includes(texto('gatilho'))
           ? texto('gatilho')
           : 'atraso';
         const limite = (v: string, min: number, max: number, padrao: number) => {
@@ -174,7 +174,7 @@ const paginaPreview =
             <label class="campo">
               Link do botão
               <input type="text" name="botaoLink" value={p.botaoLink} placeholder="/#contato" />
-              <span class="dica">Ex.: <b>/#contato</b> (formulário da home) ou um link do WhatsApp.</span>
+              <span class="dica">Ex.: <b>/#contato</b> (formulário da home) ou <b>whatsapp</b> para abrir o atendimento pelo WhatsApp.</span>
             </label>
           </div>
         </div>
@@ -209,7 +209,7 @@ const paginaPreview =
 
         <div class="cartao-form">
           <h2>3. Quando o popup aparece</h2>
-          <p class="nota">Escolha uma das três formas.</p>
+          <p class="nota">Escolha uma das quatro formas.</p>
 
           <div class="opcoes">
             <label class="opcao">
@@ -240,6 +240,17 @@ const paginaPreview =
                   Abrir quando o visitante rolar
                   <input class="mini-num" type="number" name="rolagemPercentual" min="1" max="100" value={p.rolagemPercentual} />
                   % da página.
+                </small>
+              </span>
+            </label>
+
+            <label class="opcao">
+              <input type="radio" name="gatilho" value="rolagem-saida" checked={p.gatilho === 'rolagem-saida'} />
+              <span>
+                <b>Por rolagem ou intenção de saída</b>
+                <small>
+                  O que vier primeiro: o visitante rolar a % da página indicada acima, ou dar sinal de que vai sair
+                  (no computador, levar o mouse para fechar a aba; no celular, subir a página rápido de volta ao topo).
                 </small>
               </span>
             </label>

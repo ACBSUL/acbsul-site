@@ -149,7 +149,7 @@ export const popups = pgTable('popups', {
   botaoLink: text('botao_link').notNull().default('/#contato'),
 
   // ---- quando aparece ----
-  /** 'imediato' | 'atraso' | 'rolagem' */
+  /** 'imediato' | 'atraso' | 'rolagem' | 'rolagem-saida' (rolagem OU intenção de saída) */
   gatilho: text('gatilho').notNull().default('atraso'),
   /** segundos de espera quando gatilho = 'atraso' */
   atrasoSegundos: integer('atraso_segundos').notNull().default(5),

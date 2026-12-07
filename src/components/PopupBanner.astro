@@ -6,6 +6,7 @@
 // O título não usa <h1>/<h2> de propósito: é um <p> com id referenciado por
 // aria-labelledby, para não bagunçar a hierarquia de headings da página (§4).
 import type { Popup } from '../lib/popups';
+import { carregarConfig } from '../lib/config';
 
 interface Props {
   popup: Popup;
@@ -14,9 +15,21 @@ interface Props {
 }
 const { popup, preview = false } = Astro.props;
 
-const gatilho = popup.gatilho === 'imediato' || popup.gatilho === 'rolagem'
+const gatilho = ['imediato', 'rolagem', 'rolagem-saida'].includes(popup.gatilho)
   ? popup.gatilho
   : 'atraso';
+
+// Botão de WhatsApp: link do botão = "whatsapp" (ou um link wa.me). Ganha
+// data-wa-msg, então abre o mesmo atendimento dos outros botões de WhatsApp do
+// site (wa-chat.js); se o script não carregar, vai direto ao wa.me.
+const linkBruto = (popup.botaoLink ?? '').trim();
+const ehWhats = /^whats(app)?$/i.test(linkBruto) || /^https?:\/\/(wa\.me|api\.whatsapp\.com)\//i.test(linkBruto);
+const msgWhats = 'Olá! Vim pelo site e gostaria de ajuda para encontrar o que preciso.';
+let hrefBotao = linkBruto || '/#contato';
+if (ehWhats && !/^https?:/i.test(linkBruto)) {
+  const cfg = await carregarConfig();
+  hrefBotao = `https://wa.me/${cfg.whatsapp}?text=${encodeURIComponent(msgWhats)}`;
+}
 const paragrafos = (popup.texto ?? '')
   .split(/\n{2,}|\n/)
   .map((p) => p.trim())
@@ -36,7 +49,7 @@ const paragrafos = (popup.texto ?? '')
 >
   <div class="popup-fundo" data-fechar></div>
 
-  <div class="popup-caixa" role="dialog" aria-modal="true" aria-labelledby="popup-titulo">
+  <div class:list={["popup-caixa", !popup.imagemSrc && "popup-caixa--sem-foto"]} role="dialog" aria-modal="true" aria-labelledby="popup-titulo">
     <button class="popup-x" type="button" data-fechar aria-label="Fechar aviso">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
         <path d="M6 6l12 12M18 6L6 18" />
@@ -54,7 +67,7 @@ const paragrafos = (popup.texto ?? '')
 
       {paragrafos.map((p) => <p class="popup-p">{p}</p>)}
 
-      <a class="popup-cta" href={popup.botaoLink}>
+      <a class:list={["popup-cta", ehWhats && "popup-cta--whats"]} href={hrefBotao} data-wa-msg={ehWhats ? msgWhats : undefined}>
         <span class="popup-cta-dot" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
         </span>
@@ -108,6 +121,14 @@ const paragrafos = (popup.texto ?? '')
     box-shadow: 0 30px 90px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.04);
     animation: popup-sobe 0.32s cubic-bezier(0.22, 0.61, 0.36, 1) both;
   }
+
+  /* sem foto: uma coluna só, caixa mais estreita */
+  .popup-caixa--sem-foto {
+    grid-template-columns: 1fr;
+    width: min(560px, 100%);
+  }
+  .popup-cta.popup-cta--whats { background: #1faa59; box-shadow: 0 12px 30px rgba(31, 170, 89, 0.35); }
+  .popup-cta.popup-cta--whats:hover { background: #178a48; box-shadow: 0 16px 38px rgba(31, 170, 89, 0.45); }
 
   .popup-x {
     position: absolute;
@@ -213,6 +234,8 @@ const paragrafos = (popup.texto ?? '')
 
   @media (max-width: 820px) {
     .popup-caixa { grid-template-columns: 1fr; padding-top: 62px; }
+    .popup-caixa--sem-foto { padding-top: clamp(22px, 3.4vw, 48px); }
+    .popup-caixa--sem-foto .popup-texto { padding-right: 44px; }
     .popup-foto { order: -1; }
     .popup-foto img { max-height: 30dvh; }
     .popup-p { max-width: none; }
@@ -249,6 +272,8 @@ const paragrafos = (popup.texto ?? '')
 
     const abrir = () => {
       if (aberto) return;
+      // não cobre o chat de WhatsApp se a pessoa já está nele
+      if (!ehPreview && document.documentElement.classList.contains('wz-aberto')) return;
       aberto = true;
       ultimoFoco = document.activeElement as HTMLElement | null;
       tela.hidden = false;
@@ -267,9 +292,8 @@ const paragrafos = (popup.texto ?? '')
 
     tela.querySelectorAll('[data-fechar]').forEach((b) => b.addEventListener('click', fechar));
     // clicar no CTA conta como "visto": não reabre na próxima página
-    tela.querySelector('.popup-cta')?.addEventListener('click', () => {
-      if (horas > 0) localStorage.setItem(chave, String(Date.now()));
-    });
+    // (e fecha o popup: no WhatsApp o chat abre por cima e a página volta a rolar)
+    tela.querySelector('.popup-cta')?.addEventListener('click', fechar);
     // ao voltar pelo "voltar" do navegador a página sai do cache com o popup
     // ainda aberto: se já foi visto, esconde
     window.addEventListener('pageshow', (e) => {
@@ -283,17 +307,52 @@ const paragrafos = (popup.texto ?? '')
 
     if (ehPreview || d.gatilho === 'imediato') {
       abrir();
-    } else if (d.gatilho === 'rolagem') {
+    } else if (d.gatilho === 'rolagem' || d.gatilho === 'rolagem-saida') {
+      const comSaida = d.gatilho === 'rolagem-saida';
       const alvo = Math.min(Math.max(Number(d.rolagem ?? 40), 1), 100);
-      const olhar = () => {
-        const rolavel = document.documentElement.scrollHeight - window.innerHeight;
-        const pct = rolavel > 0 ? (window.scrollY / rolavel) * 100 : 100;
-        if (pct >= alvo) {
-          abrir();
-          window.removeEventListener('scroll', olhar);
-        }
+      const inicio = Date.now();
+      let maxY = 0;
+      let ultY = window.scrollY;
+      let ultT = performance.now();
+      const desligar = () => {
+        window.removeEventListener('scroll', olhar);
+        document.removeEventListener('mouseout', saidaMouse);
       };
+      const disparar = () => {
+        if (aberto) return;
+        abrir();
+        if (aberto) desligar();
+      };
+      function olhar() {
+        const y = window.scrollY;
+        const rolavel = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = rolavel > 0 ? (y / rolavel) * 100 : 100;
+        if (pct >= alvo) return disparar();
+        if (comSaida) {
+          // celular não tem "mouse saindo": o sinal é voltar rápido para o
+          // topo depois de já ter descido um pouco a página
+          const agora = performance.now();
+          maxY = Math.max(maxY, y);
+          const subiu = ultY - y;
+          const dt = agora - ultT;
+          if (
+            Date.now() - inicio > 8000 &&
+            maxY > window.innerHeight * 0.6 &&
+            subiu > window.innerHeight * 0.5 &&
+            dt > 0 && dt < 600 &&
+            y < maxY * 0.5
+          ) return disparar();
+          if (dt > 250) { ultY = y; ultT = agora; }
+        }
+      }
+      // computador: mouse sai pela borda de cima (rumo às abas / fechar)
+      function saidaMouse(e: MouseEvent) {
+        if (e.relatedTarget || e.clientY > 8) return;
+        if (Date.now() - inicio < 4000) return;
+        disparar();
+      }
       window.addEventListener('scroll', olhar, { passive: true });
+      if (comSaida) document.addEventListener('mouseout', saidaMouse);
       olhar();
     } else {
       setTimeout(abrir, Math.max(Number(d.atraso ?? 5), 0) * 1000);

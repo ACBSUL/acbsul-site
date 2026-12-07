@@ -60,6 +60,7 @@ const rotuloPagina = (v: string) =>
 
 function comoAparece(p: (typeof lista)[number]) {
   if (p.gatilho === 'imediato') return 'Assim que a página abre';
+  if (p.gatilho === 'rolagem-saida') return `Ao rolar ${p.rolagemPercentual}% ou ao tentar sair`;
   if (p.gatilho === 'rolagem') return `Ao rolar ${p.rolagemPercentual}% da página`;
   return `${p.atrasoSegundos}s depois de abrir a página`;
 }
