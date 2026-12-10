@@ -26,23 +26,25 @@ const geradores = (await carregarProdutos()).filter(
 
 // 6 modelos que cobrem a faixa do anúncio (pequeno → alta potência). As buscas
 // que mais chegam são de 40–70 kVA, por isso três modelos nessa faixa.
-const DESTAQUES: { slug: string; uso: string }[] = [
-  { slug: 'qas-40', uso: 'Obras, comércios e eventos' },
-  { slug: 'qas-55', uso: 'Comércios, obras e pequenas indústrias' },
-  { slug: 'qas-85', uso: 'Indústrias, condomínios e eventos' },
-  { slug: 'qas-130', uso: 'Indústrias e prédios comerciais' },
-  { slug: 'qas-360', uso: 'Backup de grandes indústrias' },
-  { slug: 'qac-1100', uso: 'Alta potência em contêiner' },
+// `f` = faixa do modelo; quem chega de um anúncio de faixa vê esses primeiro
+const DESTAQUES: { slug: string; uso: string; f: string }[] = [
+  { slug: 'qas-40', uso: 'Obras, comércios e eventos', f: 'ate60' },
+  { slug: 'qas-55', uso: 'Comércios, obras e pequenas indústrias', f: 'ate60' },
+  { slug: 'qas-85', uso: 'Indústrias, condomínios e eventos', f: '60a200' },
+  { slug: 'qas-130', uso: 'Indústrias e prédios comerciais', f: '60a200' },
+  { slug: 'qas-360', uso: 'Backup de grandes indústrias', f: 'acima200' },
+  { slug: 'qac-1100', uso: 'Alta potência em contêiner', f: 'acima200' },
 ];
 const destaques = DESTAQUES.map((d) => {
   const p = geradores.find((g) => g.slug === d.slug);
-  return p ? { p, uso: d.uso } : null;
+  return p ? { p, uso: d.uso, f: d.f } : null;
 }).filter((x): x is NonNullable<typeof x> => x !== null);
 
 const waGeral = 'Olá! Vim pelo anúncio e quero um orçamento de gerador a diesel.';
 const waModelo = (nome: string) => `Olá! Quero um orçamento do ${nome}.`;
 // atalhos de potência no topo: cada um já abre o WhatsApp com a faixa escolhida
 const FAIXAS = ['Até 60 kVA', '60 a 200 kVA', 'Acima de 200 kVA'];
+const FAIXA_ID = ['ate60', '60a200', 'acima200'];
 const waFaixa = (f: string) => `Olá! Quero um orçamento de gerador a diesel de ${f.toLowerCase()}.`;
 const fotoHero = geradores.find((g) => g.slug === 'qas-130') || geradores[0];
 const imgHero = fotoHero ? imagemPrincipal(fotoHero) : null;
@@ -82,7 +84,7 @@ const SVG_WA =
         <div class="lp-hero-top">
           <div>
             <span class="eyebrow">Distribuidor Atlas Copco no RS</span>
-            <h1>Geradores a diesel de <span class="hl">40 a 1100 kVA</span></h1>
+            <h1 id="lp-h1">Geradores a diesel de <span class="hl">40 a 1100 kVA</span></h1>
           </div>
           {imgHero && (
             <img class="lp-hero-img" src={imgHero.src} alt={altImagem(fotoHero!, imgHero)} width="480" height="360" fetchpriority="high" decoding="async" />
@@ -94,12 +96,12 @@ const SVG_WA =
         </p>
         <p class="lp-faixa-tit">Qual potência você precisa?</p>
         <div class="lp-faixas">
-          {FAIXAS.map((f) => (
-            <a class="lp-faixa" data-wa-msg={waFaixa(f)} data-wa-num={waNum}>{f}</a>
+          {FAIXAS.map((f, i) => (
+            <a class="lp-faixa" data-faixa={FAIXA_ID[i]} data-wa-msg={waFaixa(f)} data-wa-num={waNum}>{f}</a>
           ))}
         </div>
         <div class="lp-ctas">
-          <a class="btn btn-wa btn-lg" data-wa-msg={waGeral} data-wa-num={waNum}
+          <a id="lp-wa-topo" class="btn btn-wa btn-lg" data-wa-msg={waGeral} data-wa-num={waNum}
             ><Fragment set:html={SVG_WA} />Pedir orçamento no WhatsApp</a
           >
           <a class="lp-form-link" href="#orcamento">Prefiro preencher um formulário</a>
@@ -111,6 +113,33 @@ const SVG_WA =
         </ul>
       </div>
     </section>
+    <script is:inline>
+      // Página estática: o título se ajusta à faixa do anúncio clicado
+      // (utm_content), antes de a tela ser pintada, para não "piscar".
+      (function () {
+        var M = {
+          'gerador-ate-60': ['ate60', 'até 60 kVA', 'Geradores a diesel '],
+          'gerador-60-200': ['60a200', '60 a 200 kVA', 'Geradores a diesel de '],
+          'gerador-acima-200': ['acima200', 'acima de 200 kVA', 'Geradores a diesel '],
+        };
+        var c = new URLSearchParams(location.search).get('utm_content');
+        var f = M[c];
+        if (!f) return;
+        document.documentElement.setAttribute('data-faixa', f[0]);
+        var h1 = document.getElementById('lp-h1');
+        if (h1) {
+          h1.textContent = f[2];
+          var s = document.createElement('span');
+          s.className = 'hl';
+          s.textContent = f[1];
+          h1.appendChild(s);
+        }
+        var wa = document.getElementById('lp-wa-topo');
+        if (wa) wa.setAttribute('data-wa-msg', 'Olá! Vim pelo anúncio e quero um orçamento de gerador a diesel ' + (f[0] === '60a200' ? 'de ' : '') + f[1] + '.');
+        var b = document.querySelector('.lp-faixa[data-faixa="' + f[0] + '"]');
+        if (b) b.classList.add('lp-faixa--ativa');
+      })();
+    </script>
 
     <!-- ============ MODELOS EM DESTAQUE ============ -->
     <section class="section lp-modelos">
@@ -121,19 +150,27 @@ const SVG_WA =
         </div>
         <div class="grid cols-3">
           {
-            destaques.map(({ p, uso }, i) => {
+            destaques.map(({ p, uso, f }, i) => {
               const img = imagemPrincipal(p);
               const ficha = temPaginaPropria(p) ? urlProduto(p) : null;
               const foto = img && <img src={img.src} alt={altImagem(p, img)} loading={i < 2 ? 'eager' : 'lazy'} decoding="async" />;
+              const titulo = (
+                <>
+                  <span class="code">{p.specsChips[0]}</span>
+                  <h3>{p.nome.replace('Gerador de Energia ', '')}</h3>
+                </>
+              );
               return (
-                <article class="prod-card lp-card">
+                <article class="prod-card lp-card" data-f={f}>
                   {img && (ficha
                     ? <a class="pmedia" href={ficha} aria-label={`Ver ficha técnica do ${p.nome}`}>{foto}</a>
-                    : <div class="pmedia">{foto}</div>
+                    : <a class="pmedia" data-wa-msg={waModelo(p.nome)} data-wa-num={waNum} aria-label={`Orçamento do ${p.nome}`}>{foto}</a>
                   )}
                   <div class="pbody">
-                    <span class="code">{p.specsChips[0]}</span>
-                    <h3>{p.nome.replace('Gerador de Energia ', '')}</h3>
+                    {/* nome e potência também clicáveis: eram os cliques "mortos" do Clarity */}
+                    {ficha
+                      ? <a class="lp-tit" href={ficha}>{titulo}</a>
+                      : <a class="lp-tit" data-wa-msg={waModelo(p.nome)} data-wa-num={waNum}>{titulo}</a>}
                     <p class="lp-uso">{uso}</p>
                     <a class="btn btn-wa lp-card-wa" data-wa-msg={waModelo(p.nome)} data-wa-num={waNum}
                       ><Fragment set:html={SVG_WA} />Orçamento</a
@@ -237,7 +274,14 @@ const SVG_WA =
   .lp-faixa-tit { margin: 22px 0 10px; color: #fff; font-weight: 700; font-size: 15px; }
   .lp-faixas { display: flex; gap: 8px; flex-wrap: wrap; }
   .lp-faixa { cursor: pointer; padding: 10px 16px; border-radius: 999px; border: 1.5px solid #25D366; color: #fff; font-weight: 600; font-size: 14.5px; text-decoration: none; background: rgba(37, 211, 102, .1); transition: background .2s; }
-  .lp-faixa:hover { background: #25D366; color: #06301A; }
+  .lp-faixa:hover, .lp-faixa.lp-faixa--ativa { background: #25D366; color: #06301A; }
+  .lp-tit { display: flex; flex-direction: column; gap: 6px; color: inherit; text-decoration: none; cursor: pointer; }
+  .lp-tit:hover h3 { color: var(--accent); }
+  .lp-card a.pmedia { cursor: pointer; }
+  /* quem chega de um anúncio de faixa vê primeiro os modelos daquela faixa */
+  :global(html[data-faixa="ate60"]) .lp-card[data-f="ate60"],
+  :global(html[data-faixa="60a200"]) .lp-card[data-f="60a200"],
+  :global(html[data-faixa="acima200"]) .lp-card[data-f="acima200"] { order: -1; }
   .lp-form-link { align-self: center; color: #bcc8d6; font-size: 14.5px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
   .lp-card a.pmedia { display: block; }
   .lp-ctas { display: flex; gap: 12px 20px; flex-wrap: wrap; margin-top: 18px; }

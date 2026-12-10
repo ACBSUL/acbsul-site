@@ -353,6 +353,10 @@ const paragrafos = (popup.texto ?? '')
       }
       window.addEventListener('scroll', olhar, { passive: true });
       if (comSaida) document.addEventListener('mouseout', saidaMouse);
+      // rolagem-saida: também abre depois do tempo configurado (0 = sem tempo),
+      // porque quem chega do anúncio costuma rolar pouco
+      const seg = Number(d.atraso ?? 0);
+      if (comSaida && seg > 0) setTimeout(disparar, seg * 1000);
       olhar();
     } else {
       setTimeout(abrir, Math.max(Number(d.atraso ?? 5), 0) * 1000);
