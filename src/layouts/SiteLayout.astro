@@ -18,12 +18,14 @@ interface Props {
 
 // Rastreio de campanhas (public/assets/tracking.js — Framework FOP adaptado a leads)
 const META_PIXEL = '1167185732664219';
+// Duas contas Google Ads com a mesma campanha: cada conversão vai para as duas
+// (send_to aceita lista). 900-370-1852 = PRE PAGO antiga; 566-585-7600 = ACBSul (Pix).
 const GOOGLE_ADS = {
-  id: 'AW-18578432214', // conta ACBSul - PRE PAGO (900-370-1852)
+  ids: ['AW-18578432214', 'AW-18569368689'],
   /** conversão PRINCIPAL: formulário enviado e salvo */
-  lead: 'AW-18578432214/H_b_CLOewLkdENbB8ZpF',
-  /** conversão secundária: clique no WhatsApp */
-  contato: 'AW-18578432214/_eYKCOzZwLkdENbB8ZpF',
+  lead: ['AW-18578432214/H_b_CLOewLkdENbB8ZpF', 'AW-18569368689/aOe_CKGYzrYdEPGoyJZF'],
+  /** clique no WhatsApp */
+  contato: ['AW-18578432214/_eYKCOzZwLkdENbB8ZpF', 'AW-18569368689/6VzzCKSYzrYdEPGoyJZF'],
 };
 
 const {
@@ -73,6 +75,7 @@ const popup = await carregarPopupDaPagina(Astro.url.pathname, previewPopup);
       gtag('js', new Date());
       gtag('config', 'G-3LTV3XYEP2');
       gtag('config', 'AW-18578432214', { allow_enhanced_conversions: true });
+      gtag('config', 'AW-18569368689', { allow_enhanced_conversions: true });
     </script>
 
     <!-- Meta Pixel + CAPI + eventos do funil (Framework FOP, adaptado a leads).
